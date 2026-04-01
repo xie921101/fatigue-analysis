@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fatigue Analysis Tool</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<h2>Goodman Fatigue Analysis</h2>
+
+τ max: <input id="tmax"><br>
+τ min: <input id="tmin"><br>
+
+Material:
+<select id="material">
+    <option value="200">Steel (τe=200 MPa)</option>
+    <option value="150">Aluminum (τe=150 MPa)</option>
+</select><br>
+
+τ ult: <input id="tult"><br><br>
+
+<button onclick="calc()">Calculate</button>
+
+<h3 id="output"></h3>
+
+<canvas id="sinChart"></canvas>
+<canvas id="goodmanChart"></canvas>
+
+<script>
+function calc() {
+    let tmax = parseFloat(document.getElementById("tmax").value);
+    let tmin = parseFloat(document.getElementById("tmin").value);
+    let te = parseFloat(document.getElementById("material").value);
+    let tult = parseFloat(document.getElementById("tult").value);
+
+    let tm = (tmax + tmin)/2;
+    let ta = (tmax - tmin)/2;
+
+    let n = 1 / ((ta/te) + (tm/tult));
+
+    let status = n >= 1 ? "SAFE ✅" : "FAIL ❌";
+
+    document.getElementById("output").innerHTML =
+        `Mean Stress: ${tm.toFixed(2)} MPa<br>
+         Alternating Stress: ${ta.toFixed(2)} MPa<br>
+         Safety Factor: ${n.toFixed(2)}<br>
+         Status: ${status}`;
+
+    // ===== sinusoidal curve =====
+    let x=[], y=[];
+    for(let i=0;i<100;i++){
+        let t=i/10;
+        x.push(t);
+        y.push(tm + ta*Math.sin(t));
+    }
+
+    new Chart(document.getElementById("sinChart"), {
+        type:'line',
+        data:{labels:x,
+            datasets:[{
+                label:'Shear Stress',
+                data:y,
+                borderWidth:2
+            }]
+        }
+    });
+
+    // ===== Goodman diagram =====
+    new Chart(document.getElementById("goodmanChart"), {
+        type:'scatter',
+        data:{
+            datasets:[
+                {
+                    label:"Goodman Line",
+                    data:[
+                        {x:0,y:te},
+                        {x:tult,y:0}
+                    ],
+                    type:'line',
+                    borderColor:'red'
+                },
+                {
+                    label:"Working Point",
+                    data:[{x:tm,y:ta}],
+                    pointRadius:6
+                }
+            ]
+        },
+        options:{
+            scales:{
+                x:{title:{display:true,text:"Mean Stress"}},
+                y:{title:{display:true,text:"Alternating Stress"}}
+            }
+        }
+    });
+}
+</script>
+
+</body>
+</html>
